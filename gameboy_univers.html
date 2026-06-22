@@ -1,0 +1,1295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mini Monster Quest™ & Arcade Bundle</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --gb-body: #d4d1c9;
+            --gb-screen-bezel: #777982;
+            --gb-screen-bg: #8bac0f;
+            --gb-screen-dark: #0f380f;
+            --gb-screen-mid: #306230;
+            --gb-screen-light: #4c8c4c;
+            --gb-button-red: #a82244;
+            --gb-dpad: #2b2b2b;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            font-family: 'Courier New', Courier, monospace;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            overflow: hidden;
+        }
+
+        /* Physical Handheld Frame Container */
+        .gameboy-container {
+            background-color: var(--gb-body);
+            width: 420px;
+            height: 720px;
+            border-radius: 10px 10px 60px 10px;
+            box-shadow: inset 3px 3px 0px #fff, 
+                        inset -5px -5px 0px #888, 
+                        10px 20px 30px rgba(0,0,0,0.5);
+            padding: 25px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+        }
+
+        /* Bezel Framing around screen */
+        .screen-bezel {
+            background-color: var(--gb-screen-bezel);
+            width: 100%;
+            height: 290px;
+            border-radius: 10px 10px 40px 10px;
+            border: 3px solid #555;
+            padding: 20px 45px;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            box-shadow: inset 2px 2px 5px rgba(0,0,0,0.4);
+        }
+
+        .screen-header-lines {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            margin-bottom: 8px;
+        }
+
+        .bezel-line {
+            height: 3px;
+            flex-grow: 1;
+            background: linear-gradient(to right, #900 40%, #009 40%, #009 60%, #900 60%);
+        }
+
+        .bezel-text {
+            color: #fff;
+            font-size: 11px;
+            font-weight: bold;
+            letter-spacing: 1px;
+            margin: 0 10px;
+            font-family: sans-serif;
+            font-style: italic;
+        }
+
+        .power-indicator {
+            position: absolute;
+            left: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .power-led {
+            width: 10px;
+            height: 10px;
+            background-color: #f00;
+            border-radius: 50%;
+            box-shadow: 0 0 6px #f00;
+            margin-bottom: 4px;
+            transition: background 0.3s;
+        }
+        
+        .power-led.on {
+            background-color: #3f0;
+            box-shadow: 0 0 8px #3f0;
+        }
+
+        .power-text {
+            color: #ccc;
+            font-size: 7px;
+            text-transform: uppercase;
+            font-family: sans-serif;
+        }
+
+        /* Actual Active Game Screen Canvas */
+        #gbCanvas {
+            background-color: var(--gb-screen-bg);
+            border: 4px solid #333;
+            width: 100%;
+            height: 100%;
+            image-rendering: pixelated;
+            box-shadow: inset 3px 3px 10px rgba(0,0,0,0.3);
+        }
+
+        .logo-text {
+            color: #1e2640;
+            font-size: 18px;
+            font-weight: bold;
+            font-style: italic;
+            font-family: sans-serif;
+            margin-top: 15px;
+            letter-spacing: 1px;
+            width: 100%;
+            padding-left: 15px;
+        }
+
+        .logo-text span {
+            font-size: 11px;
+            font-weight: normal;
+            vertical-align: super;
+        }
+
+        /* Interface Controls Layout */
+        .controls-wrapper {
+            width: 100%;
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding-top: 25px;
+        }
+
+        .primary-action-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            width: 100%;
+            padding: 0 10px;
+        }
+
+        /* D-PAD Configuration */
+        .dpad-container {
+            position: relative;
+            width: 90px;
+            height: 90px;
+            margin-top: 15px;
+        }
+
+        .dpad-btn {
+            position: absolute;
+            background-color: var(--gb-dpad);
+            box-shadow: inset 1px 1px 1px rgba(255,255,255,0.2), 2px 3px 4px rgba(0,0,0,0.3);
+            cursor: pointer;
+        }
+
+        .dpad-btn:active {
+            background-color: #111;
+            box-shadow: inset -1px -1px 1px rgba(255,255,255,0.2);
+        }
+
+        .dpad-center {
+            position: absolute;
+            left: 30px;
+            top: 30px;
+            width: 30px;
+            height: 30px;
+            background-color: var(--gb-dpad);
+            z-index: 2;
+        }
+
+        .dpad-up { left: 30px; top: 0; width: 30px; height: 32px; border-radius: 4px 4px 0 0; }
+        .dpad-down { left: 30px; bottom: 0; width: 30px; height: 32px; border-radius: 0 0 4px 4px; }
+        .dpad-left { left: 0; top: 30px; width: 32px; height: 30px; border-radius: 4px 0 0 4px; }
+        .dpad-right { right: 0; top: 30px; width: 32px; height: 30px; border-radius: 0 4px 4px 0; }
+
+        /* A / B Inputs Styling */
+        .ab-container {
+            display: flex;
+            transform: rotate(-25deg);
+            margin-top: 25px;
+            background: rgba(0,0,0,0.05);
+            padding: 8px;
+            border-radius: 35px;
+        }
+
+        .action-btn-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin: 0 8px;
+        }
+
+        .action-button {
+            width: 48px;
+            height: 48px;
+            background-color: var(--gb-button-red);
+            border-radius: 50%;
+            box-shadow: inset 2px 2px 2px rgba(255,255,255,0.3), 3px 4px 5px rgba(0,0,0,0.4);
+            cursor: pointer;
+        }
+
+        .action-button:active {
+            box-shadow: inset -2px -2px 2px rgba(255,255,255,0.3), 1px 1px 2px rgba(0,0,0,0.4);
+            transform: translate(1px, 1px);
+        }
+
+        .btn-label {
+            font-size: 11px;
+            font-weight: bold;
+            color: #1e2640;
+            margin-top: 6px;
+            transform: rotate(25deg);
+        }
+
+        /* Select / Start Utility Controllers */
+        .utility-row {
+            display: flex;
+            justify-content: center;
+            width: 100%;
+            margin-bottom: 40px;
+            gap: 25px;
+        }
+
+        .utility-btn-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .utility-button {
+            width: 55px;
+            height: 13px;
+            background-color: #7b7b7b;
+            border-radius: 10px;
+            transform: rotate(-28deg);
+            box-shadow: inset 1px 1px 1px rgba(255,255,255,0.2), 2px 3px 3px rgba(0,0,0,0.3);
+            cursor: pointer;
+        }
+
+        .utility-button:active {
+            background-color: #555;
+            box-shadow: inset -1px -1px 1px rgba(255,255,255,0.2);
+        }
+
+        .util-label {
+            font-size: 10px;
+            font-weight: bold;
+            color: #1e2640;
+            margin-top: 12px;
+            text-transform: uppercase;
+        }
+
+        /* Speaker Grille Accents */
+        .speaker-grille {
+            position: absolute;
+            right: 25px;
+            bottom: 25px;
+            width: 100px;
+            height: 50px;
+            display: flex;
+            transform: rotate(-28deg);
+            gap: 7px;
+        }
+
+        .grille-line {
+            width: 7px;
+            height: 100%;
+            background-color: rgba(0,0,0,0.12);
+            border-radius: 4px;
+            box-shadow: inset 1px 1px 1px rgba(0,0,0,0.2), 1px 1px 0px #fff;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="gameboy-container">
+        <div class="screen-bezel">
+            <div class="screen-header-lines">
+                <div class="bezel-line"></div>
+                <div class="bezel-text">DOT MATRIX WITH STEREO SOUND</div>
+                <div class="bezel-line"></div>
+            </div>
+            <div class="power-indicator">
+                <div class="power-led" id="powerLed"></div>
+                <div class="power-text">Power</div>
+            </div>
+            <canvas id="gbCanvas" width="160" height="144"></canvas>
+        </div>
+
+        <div class="logo-text">MINI MONSTER <span>QUEST™</span></div>
+
+        <div class="controls-wrapper">
+            <div class="primary-action-row">
+                <div class="dpad-container">
+                    <div class="dpad-center"></div>
+                    <div class="dpad-btn dpad-up" onmousedown="pressKey('ArrowUp')" onmouseup="releaseKey('ArrowUp')" onmouseleave="releaseKey('ArrowUp')"></div>
+                    <div class="dpad-btn dpad-down" onmousedown="pressKey('ArrowDown')" onmouseup="releaseKey('ArrowDown')" onmouseleave="releaseKey('ArrowDown')"></div>
+                    <div class="dpad-btn dpad-left" onmousedown="pressKey('ArrowLeft')" onmouseup="releaseKey('ArrowLeft')" onmouseleave="releaseKey('ArrowLeft')"></div>
+                    <div class="dpad-btn dpad-right" onmousedown="pressKey('ArrowRight')" onmouseup="releaseKey('ArrowRight')" onmouseleave="releaseKey('ArrowRight')"></div>
+                </div>
+
+                <div class="ab-container">
+                    <div class="action-btn-wrapper">
+                        <div class="action-button" onmousedown="pressKey('b')" onmouseup="releaseKey('b')" onmouseleave="releaseKey('b')"></div>
+                        <div class="btn-label">B</div>
+                    </div>
+                    <div class="action-btn-wrapper">
+                        <div class="action-button" onmousedown="pressKey('a')" onmouseup="releaseKey('a')" onmouseleave="releaseKey('a')"></div>
+                        <div class="btn-label">A</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="utility-row">
+                <div class="utility-btn-wrapper">
+                    <div class="utility-button" onmousedown="pressKey('Select')" onmouseup="releaseKey('Select')" onmouseleave="releaseKey('Select')"></div>
+                    <div class="util-label">Select</div>
+                </div>
+                <div class="utility-btn-wrapper">
+                    <div class="utility-button" onmousedown="pressKey('Start')" onmouseup="releaseKey('Start')" onmouseleave="releaseKey('Start')"></div>
+                    <div class="util-label">Start</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="speaker-grille">
+            <div class="grille-line"></div>
+            <div class="grille-line"></div>
+            <div class="grille-line"></div>
+            <div class="grille-line"></div>
+            <div class="grille-line"></div>
+            <div class="grille-line"></div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById("gbCanvas");
+        const ctx = canvas.getContext("2d");
+        const led = document.getElementById("powerLed");
+
+        // Force LED initialization state visualization active
+        led.classList.add("on");
+
+        // Unified Input State Tracking Buffer
+        const keys = {
+            ArrowUp: false, ArrowDown: false, ArrowLeft: false, ArrowRight: false,
+            a: false, b: false, Start: false, Select: false
+        };
+
+        function pressKey(k) { keys[k] = true; handleSystemInput(k); }
+        function releaseKey(k) { keys[k] = false; }
+
+        // Keyboard Event System Mapping Layer
+        window.addEventListener('keydown', (e) => {
+            let k = mapKeyCode(e.key);
+            if(k) { e.preventDefault(); if(!keys[k]) { keys[k] = true; handleSystemInput(k); } }
+        });
+        window.addEventListener('keyup', (e) => {
+            let k = mapKeyCode(e.key);
+            if(k) { e.preventDefault(); keys[k] = false; }
+        });
+
+        function mapKeyCode(keyStr) {
+            if(keyStr === 'ArrowUp' || keyStr === 'w' || keyStr === 'W') return 'ArrowUp';
+            if(keyStr === 'ArrowDown' || keyStr === 's' || keyStr === 'S') return 'ArrowDown';
+            if(keyStr === 'ArrowLeft' || keyStr === 'a' || keyStr === 'A') return 'ArrowLeft';
+            if(keyStr === 'ArrowRight' || keyStr === 'd' || keyStr === 'D') return 'ArrowRight';
+            if(keyStr === 'z' || keyStr === 'Z' || keyStr === 'Enter') return 'a';
+            if(keyStr === 'x' || keyStr === 'X' || keyStr === 'Escape' || keyStr === 'Backspace') return 'b';
+            if(keyStr === '0' || keyStr === ' ') return 'Start';
+            if(keyStr === '1' || keyStr === 'Shift') return 'Select';
+            return null;
+        }
+
+        // Global Architectural Engine Matrix Definitions
+        const SYSTEM_STATES = {
+            BOOT: 0, SELECT_MENU: 1,
+            GAME_MONSTER: 2, GAME_COSMIC: 3, GAME_SENTRON: 4, GAME_MATRIX: 5, GAME_COURT: 6
+        };
+        let currentSystemState = SYSTEM_STATES.BOOT;
+        let bootTicks = 0;
+        let selectedMenuIndex = 0;
+
+        // Custom Font & Graphics Drawing Toolset
+        const Draw = {
+            clear: function() {
+                ctx.fillStyle = "#8bac0f";
+                ctx.fillRect(0,0,160,144);
+            },
+            rect: function(x, y, w, h, fill, stroke) {
+                if(fill) { ctx.fillStyle = fill; ctx.fillRect(x, y, w, h); }
+                if(stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1; ctx.strokeRect(x, y, w, h); }
+            },
+            text: function(txt, x, y, size=8, color="#0f380f", align="left") {
+                ctx.font = `${size}px 'Courier New', monospace`;
+                ctx.fillStyle = color;
+                ctx.textAlign = align;
+                ctx.fillText(txt, x, y);
+            },
+            line: function(x1, y1, x2, y2, color="#0f380f") {
+                ctx.strokeStyle = color;
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(x1, y1);
+                ctx.lineTo(x2, y2);
+                ctx.stroke();
+            }
+        };
+
+        // --- GAME 1 STRUCTURES: MONSTER TAMER QUEST ---
+        const MONSTER_MODES = { EXPLORE: 0, DIALOGUE: 1, BATTLE: 2, MENU: 3 };
+        let monsterState = {
+            mode: MONSTER_MODES.DIALOGUE,
+            dialogueText: "YOU RECEIVED FIRECUB!",
+            dialogueNextMode: MONSTER_MODES.EXPLORE,
+            playerX: 4, playerY: 4,
+            mapW: 12, mapH: 12,
+            grassGrid: [],
+            party: [
+                { name: "FIRECUB", type: "WIND", hp: 32, maxHp: 32, lvl: 1, exp: 0, damage: 8 }
+            ],
+            inventory: [
+                { name: "FIRECUB", type: "WIND", hp: 32, maxHp: 32, lvl: 1, exp: 0, damage: 8 }
+            ],
+            activePartyIdx: 0,
+            battleEnemy: null,
+            battleTurn: 0, // 0=Player, 1=Enemy
+            cursorIdx: 0
+        };
+
+        // Populate randomized grass parameters
+        for(let r=0; r<12; r++) {
+            monsterState.grassGrid[r] = [];
+            for(let c=0; c<12; c++) {
+                monsterState.grassGrid[r][c] = (r>1 && r<10 && c>1 && c<10) ? (Math.random() > 0.6 ? 1 : 0) : 0;
+            }
+        }
+
+        function initMonsterGame() {
+            monsterState.mode = MONSTER_MODES.DIALOGUE;
+            monsterState.dialogueText = "YOU RECEIVED FIRECUB!";
+            monsterState.dialogueNextMode = MONSTER_MODES.EXPLORE;
+            monsterState.playerX = 4;
+            monsterState.playerY = 4;
+        }
+
+        function handleMonsterMovement(dx, dy) {
+            let nx = monsterState.playerX + dx;
+            let ny = monsterState.playerY + dy;
+            if(nx >= 0 && nx < monsterState.mapW && ny >= 0 && ny < monsterState.mapH) {
+                monsterState.playerX = nx;
+                monsterState.playerY = ny;
+                // Evaluate Encounter Roll inside wild grass
+                if(monsterState.grassGrid[ny][nx] === 1 && Math.random() > 0.7) {
+                    triggerWildBattle();
+                }
+            }
+        }
+
+        const WILD_POOL = [
+            { name: "AQUARIUS", type: "WATER", hp: 25, maxHp: 25, lvl: 1, damage: 6 },
+            { name: "TERRAOR", type: "EARTH", hp: 35, maxHp: 35, lvl: 1, damage: 5 },
+            { name: "VOLTFLY", type: "STORM", hp: 20, maxHp: 20, lvl: 1, damage: 9 }
+        ];
+
+        function triggerWildBattle() {
+            let ref = WILD_POOL[Math.floor(Math.random() * WILD_POOL.length)];
+            let scale = Math.floor(Math.random() * 3) + 1;
+            monsterState.battleEnemy = {
+                name: ref.name,
+                type: ref.type,
+                hp: ref.hp + (scale*4),
+                maxHp: ref.maxHp + (scale*4),
+                lvl: scale,
+                damage: ref.damage + scale
+            };
+            monsterState.mode = MONSTER_MODES.DIALOGUE;
+            monsterState.dialogueText = `WILD ${monsterState.battleEnemy.name} APPEARS!`;
+            monsterState.dialogueNextMode = MONSTER_MODES.BATTLE;
+            monsterState.cursorIdx = 0;
+            monsterState.battleTurn = 0;
+        }
+
+        function runMonsterTurn() {
+            let p = monsterState.party[monsterState.activePartyIdx];
+            let e = monsterState.battleEnemy;
+            if(!p || !e) return;
+
+            if(monsterState.cursorIdx === 0) { // ATTACK Action
+                let dmg = p.damage + Math.floor(Math.random()*3);
+                e.hp -= dmg;
+                monsterState.mode = MONSTER_MODES.DIALOGUE;
+                monsterState.dialogueText = `${p.name} ATTACKS FOR ${dmg}!`;
+                
+                if(e.hp <= 0) {
+                    e.hp = 0;
+                    monsterState.dialogueNextMode = MONSTER_MODES.DIALOGUE;
+                    setTimeout(() => {
+                        monsterState.dialogueText = `YOU BEAT ${e.name}! WIN CAPTURE!`;
+                        // Push Captured Variant into global inventory structure
+                        let newCap = { name: e.name, type: e.type, hp: e.maxHp, maxHp: e.maxHp, lvl: e.lvl, exp: 0, damage: e.damage };
+                        monsterState.inventory.push(newCap);
+                        // Grant active experience progression tokens
+                        p.exp += 50;
+                        if(p.exp >= p.lvl * 100) {
+                            p.lvl++;
+                            p.maxHp += 8;
+                            p.hp = p.maxHp;
+                            p.damage += 3;
+                        }
+                        monsterState.dialogueNextMode = MONSTER_MODES.EXPLORE;
+                    }, 50);
+                } else {
+                    monsterState.dialogueNextMode = MONSTER_MODES.BATTLE;
+                    monsterState.battleTurn = 1; // Hand execution flow over to enemy logic loop
+                }
+            } else { // RUN choice selection processing
+                monsterState.mode = MONSTER_MODES.DIALOGUE;
+                monsterState.dialogueText = "FLED SAFELY!";
+                monsterState.dialogueNextMode = MONSTER_MODES.EXPLORE;
+            }
+        }
+
+        function runEnemyTurn() {
+            let p = monsterState.party[monsterState.activePartyIdx];
+            let e = monsterState.battleEnemy;
+            let edmg = e.damage + Math.floor(Math.random()*2);
+            p.hp -= edmg;
+            monsterState.mode = MONSTER_MODES.DIALOGUE;
+            monsterState.dialogueText = `${e.name} HIT BACK FOR ${edmg}!`;
+
+            if(p.hp <= 0) {
+                p.hp = 0;
+                monsterState.dialogueNextMode = MONSTER_MODES.DIALOGUE;
+                setTimeout(() => {
+                    monsterState.dialogueText = "YOU LOST! RESTART FROM BEGINNING.";
+                    // Reset Party Profile Struct values completely
+                    monsterState.party = [{ name: "FIRECUB", type: "WIND", hp: 32, maxHp: 32, lvl: 1, exp: 0, damage: 8 }];
+                    monsterState.inventory = [{ name: "FIRECUB", type: "WIND", hp: 32, maxHp: 32, lvl: 1, exp: 0, damage: 8 }];
+                    monsterState.activePartyIdx = 0;
+                    monsterState.dialogueNextMode = MONSTER_MODES.EXPLORE;
+                }, 50);
+            } else {
+                monsterState.dialogueNextMode = MONSTER_MODES.BATTLE;
+                monsterState.battleTurn = 0;
+            }
+        }
+
+
+        // --- GAME 2 STRUCTURES: COSMIC DEFENDER ---
+        let cosmicState = {
+            px: 80, py: 130, pw: 12, ph: 10,
+            bullets: [],
+            enemies: [],
+            powerups: [],
+            particles: [],
+            score: 0,
+            hp: 3,
+            maxHp: 3,
+            boss: null,
+            wave: 1,
+            weaponLevel: 1,
+            shieldActive: false,
+            ticks: 0
+        };
+
+        function initCosmicGame() {
+            cosmicState.px = 80; cosmicState.py = 125;
+            cosmicState.bullets = []; cosmicState.enemies = [];
+            cosmicState.powerups = []; cosmicState.particles = [];
+            cosmicState.score = 0; cosmicState.hp = 3;
+            cosmicState.boss = null; cosmicState.wave = 1;
+            cosmicState.weaponLevel = 1; cosmicState.shieldActive = false;
+            cosmicState.ticks = 0;
+            spawnCosmicWave();
+        }
+
+        function spawnCosmicWave() {
+            if(cosmicState.wave === 3) {
+                // Initialize Stage Boss Entity Model Instance parameters
+                cosmicState.boss = { x: 50, y: -20, targetY: 20, w: 60, h: 20, hp: 60, maxHp: 60, dir: 1, fireTicks: 0 };
+            } else {
+                let count = 4 + cosmicState.wave * 2;
+                for(let i=0; i<count; i++) {
+                    cosmicState.enemies.push({
+                        x: 15 + (i % 5) * 28,
+                        y: -10 - Math.floor(i / 5) * 20,
+                        w: 10, h: 8,
+                        hp: cosmicState.wave,
+                        speed: 0.3 + (cosmicState.wave * 0.1)
+                    });
+                }
+            }
+        }
+
+        function updateCosmicGame() {
+            cosmicState.ticks++;
+            
+            // Dynamic D-Pad Vector Translation polling 
+            if(keys.ArrowLeft) cosmicState.px = Math.max(0, cosmicState.px - 1.5);
+            if(keys.ArrowRight) cosmicState.px = Math.min(160 - cosmicState.pw, cosmicState.px + 1.5);
+
+            // Execute automated firing sequencing
+            if(cosmicState.ticks % 15 === 0) {
+                if(cosmicState.weaponLevel === 1) {
+                    cosmicState.bullets.push({ x: cosmicState.px + 5, y: cosmicState.py, vy: -3, type: 0 });
+                } else if(cosmicState.weaponLevel === 2) {
+                    cosmicState.bullets.push({ x: cosmicState.px + 1, y: cosmicState.py, vy: -3, type: 0 });
+                    cosmicState.bullets.push({ x: cosmicState.px + 9, y: cosmicState.py, vy: -3, type: 0 });
+                } else {
+                    cosmicState.bullets.push({ x: cosmicState.px + 5, y: cosmicState.py, vy: -3, type: 0 });
+                    cosmicState.bullets.push({ x: cosmicState.px + 0, y: cosmicState.py, vy: -2.5, vx: -0.5, type: 0 });
+                    cosmicState.bullets.push({ x: cosmicState.px + 10, y: cosmicState.py, vy: -2.5, vx: 0.5, type: 0 });
+                }
+            }
+
+            // Bullet Engine Simulation Routine
+            for(let b = cosmicState.bullets.length - 1; b >= 0; b--) {
+                let blt = cosmicState.bullets[b];
+                blt.y += blt.vy;
+                if(blt.vx) blt.x += blt.vx;
+                if(blt.y < 0 || blt.y > 144) { cosmicState.bullets.splice(b, 1); continue; }
+
+                // Check collision maps across basic enemies array
+                if(blt.vy < 0) { // Player Bullet Vector
+                    for(let e = cosmicState.enemies.length - 1; e >= 0; e--) {
+                        let nmy = cosmicState.enemies[e];
+                        if(blt.x >= nmy.x && blt.x <= nmy.x + nmy.w && blt.y >= nmy.y && blt.y <= nmy.y + nmy.h) {
+                            nmy.hp--;
+                            createExplosion(blt.x, blt.y, 3);
+                            cosmicState.bullets.splice(b, 1);
+                            if(nmy.hp <= 0) {
+                                cosmicState.score += 10;
+                                // Random power-up drop check evaluation
+                                if(Math.random() > 0.75) {
+                                    cosmicState.powerups.push({ x: nmy.x, y: nmy.y, type: Math.random() > 0.5 ? 'W' : 'S' });
+                                }
+                                cosmicState.enemies.splice(e, 1);
+                            }
+                            break;
+                        }
+                    }
+                }
+            }
+
+            // Process Standard Enemy Logic Paths
+            for(let e = cosmicState.enemies.length - 1; e >= 0; e--) {
+                let nmy = cosmicState.enemies[e];
+                nmy.y += nmy.speed;
+                // Periodic hostile fire emitter matrix configuration
+                if(cosmicState.ticks % 80 === 0 && Math.random() > 0.5 && nmy.y > 0) {
+                    cosmicState.bullets.push({ x: nmy.x + 4, y: nmy.y + 8, vy: 1.5, type: 1 });
+                }
+                if(nmy.y > 144) { cosmicState.enemies.splice(e, 1); continue; }
+
+                // Structural impact checks
+                if(nmy.x < cosmicState.px + cosmicState.pw && nmy.x + nmy.w > cosmicState.px &&
+                   nmy.y < cosmicState.py + cosmicState.ph && nmy.y + nmy.h > cosmicState.py) {
+                    cosmicState.enemies.splice(e, 1);
+                    damageCosmicPlayer();
+                }
+            }
+
+            // Handle Power-up Translation Intercepts
+            for(let p = cosmicState.powerups.length - 1; p >= 0; p--) {
+                let pu = cosmicState.powerups[p];
+                pu.y += 1;
+                if(pu.y > 144) { cosmicState.powerups.splice(p,1); continue; }
+                if(pu.x < cosmicState.px + cosmicState.pw && pu.x + 6 > cosmicState.px &&
+                   pu.y < cosmicState.py + cosmicState.ph && pu.y + 6 > cosmicState.py) {
+                    if(pu.type === 'W') cosmicState.weaponLevel = Math.min(3, cosmicState.weaponLevel + 1);
+                    if(pu.type === 'S') cosmicState.shieldActive = true;
+                    cosmicState.score += 20;
+                    cosmicState.powerups.splice(p, 1);
+                }
+            }
+
+            // Execute Boss Script Mechanics if tracking instance exists
+            if(cosmicState.boss) {
+                let bss = cosmicState.boss;
+                if(bss.y < bss.targetY) bss.y += 0.5;
+                else {
+                    bss.x += bss.dir * 0.6;
+                    if(bss.x < 5 || bss.x > 160 - bss.w - 5) bss.dir *= -1;
+                    bss.fireTicks++;
+                    if(bss.fireTicks % 40 === 0) {
+                        cosmicState.bullets.push({ x: bss.x + 10, y: bss.y + 20, vy: 1.8, type: 1 });
+                        cosmicState.bullets.push({ x: bss.x + 30, y: bss.y + 20, vy: 1.8, type: 1 });
+                        cosmicState.bullets.push({ x: bss.x + 50, y: bss.y + 20, vy: 1.8, type: 1 });
+                    }
+                }
+
+                // Check collision profiles against player firing grids
+                for(let b = cosmicState.bullets.length - 1; b >= 0; b--) {
+                    let blt = cosmicState.bullets[b];
+                    if(blt.vy < 0 && blt.x >= bss.x && blt.x <= bss.x + bss.w && blt.y >= bss.y && blt.y <= bss.y + bss.h) {
+                        bss.hp--;
+                        createExplosion(blt.x, blt.y, 2);
+                        cosmicState.bullets.splice(b, 1);
+                        if(bss.hp <= 0) {
+                            cosmicState.score += 500;
+                            createExplosion(bss.x + 30, bss.y + 10, 15);
+                            cosmicState.boss = null;
+                            cosmicState.wave = 1; // Transition wrap setup
+                        }
+                    }
+                }
+            }
+
+            // Verify clean system board criteria transitions
+            if(cosmicState.enemies.length === 0 && !cosmicState.boss) {
+                cosmicState.wave++;
+                spawnCosmicWave();
+            }
+
+            // Update procedural aesthetic cloud field simulation arrays
+            for(let i=cosmicState.particles.length-1; i>=0; i--) {
+                cosmicState.particles[i].y += 0.5;
+                if(cosmicState.particles[i].y > 144) cosmicState.particles.splice(i,1);
+            }
+        }
+
+        function damageCosmicPlayer() {
+            if(cosmicState.shieldActive) {
+                cosmicState.shieldActive = false;
+                return;
+            }
+            cosmicState.hp--;
+            if(cosmicState.hp <= 0) {
+                initCosmicGame(); // Auto reset pipeline matrix
+            }
+        }
+
+        function createExplosion(x, y, num) {
+            for(let i=0; i<num; i++) {
+                cosmicState.particles.push({
+                    x: x + (Math.random()*6 - 3),
+                    y: y + (Math.random()*6 - 3),
+                    r: Math.random()*2 + 1
+                });
+            }
+        }
+
+
+        // --- GAME 3 STRUCTURES: SENTRON SURVIVAL ---
+        let sentronState = {
+            px: 80, py: 72, radius: 5,
+            enemies: [], upgrades: ['SPEED', 'FIRE-RATE', 'SHIELD'],
+            activeUpIdx: 0, score: 0, wave: 1, hp: 100, maxHp: 100,
+            bullets: [], ticks: 0, isMenu: false
+        };
+
+        function initSentronGame() {
+            sentronState.px = 80; sentronState.py = 72;
+            sentronState.enemies = []; sentronState.bullets = [];
+            sentronState.score = 0; sentronState.wave = 1;
+            sentronState.hp = 100; sentronState.ticks = 0;
+            sentronState.isMenu = false;
+        }
+
+        function updateSentronGame() {
+            if(sentronState.isMenu) return;
+            sentronState.ticks++;
+
+            // Handle coordinate updates matching user vectors
+            let spd = 1.2;
+            if(keys.ArrowUp) sentronState.py = Math.max(10, sentronState.py - spd);
+            if(keys.ArrowDown) sentronState.py = Math.min(134, sentronState.py + spd);
+            if(keys.ArrowLeft) sentronState.px = Math.max(10, sentronState.px - spd);
+            if(keys.ArrowRight) sentronState.px = Math.min(150, sentronState.px + spd);
+
+            // Spawning wave tracking configuration pipelines
+            if(sentronState.ticks % 100 === 0) {
+                let edge = Math.floor(Math.random()*4);
+                let ex = 0, ey = 0;
+                if(edge === 0) { ex = Math.random()*160; ey = -10; }
+                else if(edge === 1) { ex = 170; ey = Math.random()*144; }
+                else if(edge === 2) { ex = Math.random()*160; ey = 150; }
+                else { ex = -10; ey = Math.random()*144; }
+                sentronState.enemies.push({ x: ex, y: ey, speed: 0.5 + (sentronState.wave*0.05) });
+            }
+
+            // Auto targeting tracking evaluation loops
+            if(sentronState.ticks % 35 === 0 && sentronState.enemies.length > 0) {
+                let target = sentronState.enemies[0];
+                let dx = target.x - sentronState.px;
+                let dy = target.y - sentronState.py;
+                let dist = Math.sqrt(dx*dx + dy*dy);
+                if(dist > 0) {
+                    sentronState.bullets.push({
+                        x: sentronState.px, y: sentronState.py,
+                        vx: (dx/dist) * 2.5, vy: (dy/dist) * 2.5
+                    });
+                }
+            }
+
+            // Process dynamic entities update profiles
+            for(let b=sentronState.bullets.length-1; b>=0; b--) {
+                let blt = sentronState.bullets[b];
+                blt.x += blt.vx; blt.y += blt.vy;
+                if(blt.x < 0 || blt.x > 160 || blt.y < 0 || blt.y > 144) {
+                    sentronState.bullets.splice(b,1); continue;
+                }
+                for(let e=sentronState.enemies.length-1; e>=0; e--) {
+                    let nmy = sentronState.enemies[e];
+                    let dist = Math.sqrt((blt.x-nmy.x)**2 + (blt.y-nmy.y)**2);
+                    if(dist < 7) {
+                        sentronState.enemies.splice(e,1);
+                        sentronState.bullets.splice(b,1);
+                        sentronState.score += 25;
+                        if(sentronState.score % 200 === 0) {
+                            sentronState.isMenu = true; // Present procedural upgrades interface
+                        }
+                        break;
+                    }
+                }
+            }
+
+            for(let e=sentronState.enemies.length-1; e>=0; e--) {
+                let nmy = sentronState.enemies[e];
+                let dx = sentronState.px - nmy.x;
+                let dy = sentronState.py - nmy.y;
+                let dist = Math.sqrt(dx*dx + dy*dy);
+                if(dist > 0) {
+                    nmy.x += (dx/dist) * nmy.speed;
+                    nmy.y += (dy/dist) * nmy.speed;
+                }
+                if(dist < 8) {
+                    sentronState.enemies.splice(e,1);
+                    sentronState.hp -= 15;
+                    if(sentronState.hp <= 0) initSentronGame();
+                }
+            }
+        }
+
+
+        // --- GAME 4 STRUCTURES: MATRIX BREAKER ---
+        let matrixState = {
+            nodes: [], playerIdx: 0, ticks: 0, score: 0, msg: "ACCESS INTRANET..."
+        };
+
+        function initMatrixGame() {
+            matrixState.nodes = [];
+            matrixState.score = 0;
+            matrixState.playerIdx = 0;
+            matrixState.msg = "EXEC SECURE EXPLOIT..";
+            for(let i=0; i<6; i++) {
+                matrixState.nodes.push({
+                    id: i,
+                    x: 25 + (i % 3) * 50,
+                    y: 35 + Math.floor(i / 3) * 50,
+                    status: Math.random() > 0.4 ? 'LOCKED' : 'OPEN',
+                    value: Math.floor(Math.random()*900) + 100
+                });
+            }
+            matrixState.nodes[0].status = 'OPEN'; // Safe zone declaration
+        }
+
+        function handleMatrixAction() {
+            let curr = matrixState.nodes[matrixState.playerIdx];
+            if(curr.status === 'LOCKED') {
+                if(Math.random() > 0.3) {
+                    curr.status = 'OPEN';
+                    matrixState.score += curr.value;
+                    matrixState.msg = "BREACH SUCCESSFUL!";
+                } else {
+                    matrixState.msg = "FIREWALL DETECTED! TIMEOUT";
+                    matrixState.score = Math.max(0, matrixState.score - 50);
+                }
+            } else {
+                matrixState.msg = "NODE LINK STABLE.";
+            }
+        }
+
+
+        // --- GAME 5 STRUCTURES: HOOP MASTER ---
+        let courtState = {
+            ballX: 30, ballY: 110, targetX: 130, targetY: 40,
+            isFlying: false, vx: 0, vy: 0, power: 5, angle: 45, score: 0, msg: "AIM & SHOOT"
+        };
+
+        function initCourtGame() {
+            resetCourtBall();
+            courtState.score = 0;
+            courtState.msg = "READY TO FIRE";
+        }
+
+        function resetCourtBall() {
+            courtState.ballX = 25; courtState.ballY = 115;
+            courtState.isFlying = false;
+            courtState.vx = 0; courtState.vy = 0;
+        }
+
+        function fireCourtBall() {
+            if(courtState.isFlying) return;
+            let rad = (courtState.angle * Math.PI) / 180;
+            courtState.vx = Math.cos(rad) * (courtState.power * 0.7);
+            courtState.vy = -Math.sin(rad) * (courtState.power * 0.7);
+            courtState.isFlying = true;
+            courtState.msg = "BALL IN FLIGHT";
+        }
+
+        function updateCourtGame() {
+            if(!courtState.isFlying) {
+                // Read configuration changes from user inputs
+                if(keys.ArrowUp) courtState.angle = Math.min(85, courtState.angle + 1);
+                if(keys.ArrowDown) courtState.angle = Math.max(15, courtState.angle - 1);
+                if(keys.ArrowRight) courtState.power = Math.min(10, courtState.power + 0.1);
+                if(keys.ArrowLeft) courtState.power = Math.max(2, courtState.power - 0.1);
+            } else {
+                // Apply velocity arrays with acceleration vector tracking equations
+                courtState.ballX += courtState.vx;
+                courtState.ballY += courtState.vy;
+                courtState.vy += 0.12; // Simulate structural localized gravity values
+
+                // Intersection boundary criteria verification routines
+                let dist = Math.sqrt((courtState.ballX - courtState.targetX)**2 + (courtState.ballY - courtState.targetY)**2);
+                if(dist < 8) {
+                    courtState.score += 100;
+                    courtState.msg = "SWISH! PERFECT SCORE!";
+                    resetCourtBall();
+                } else if(courtState.ballY > 140 || courtState.ballX > 160) {
+                    courtState.msg = "AIRBALL! TRY AGAIN";
+                    resetCourtBall();
+                }
+            }
+        }
+
+
+        // --- MAIN SYSTEM INPUT DISTRIBUTOR INTERCEPTOR ---
+        function handleSystemInput(k) {
+            // Global Boot Vector Override Handler
+            if(currentSystemState === SYSTEM_STATES.BOOT) {
+                if(k === 'Start' || k === 'a') currentSystemState = SYSTEM_STATES.SELECT_MENU;
+                return;
+            }
+
+            // Universal Menu Jump Override Context
+            if(k === 'Select') {
+                currentSystemState = SYSTEM_STATES.SELECT_MENU;
+                return;
+            }
+
+            // Route execution down state handling configurations
+            if(currentSystemState === SYSTEM_STATES.SELECT_MENU) {
+                if(k === 'ArrowUp') selectedMenuIndex = (selectedMenuIndex - 1 + 5) % 5;
+                if(k === 'ArrowDown') selectedMenuIndex = (selectedMenuIndex + 1) % 5;
+                if(k === 'a' || k === 'Start') {
+                    if(selectedMenuIndex === 0) { currentSystemState = SYSTEM_STATES.GAME_MONSTER; initMonsterGame(); }
+                    if(selectedMenuIndex === 1) { currentSystemState = SYSTEM_STATES.GAME_COSMIC; initCosmicGame(); }
+                    if(selectedMenuIndex === 2) { currentSystemState = SYSTEM_STATES.GAME_SENTRON; initSentronGame(); }
+                    if(selectedMenuIndex === 3) { currentSystemState = SYSTEM_STATES.GAME_MATRIX; initMatrixGame(); }
+                    if(selectedMenuIndex === 4) { currentSystemState = SYSTEM_STATES.GAME_COURT; initCourtGame(); }
+                }
+                return;
+            }
+
+            // GAME 1 input mappings handler
+            if(currentSystemState === SYSTEM_STATES.GAME_MONSTER) {
+                if(monsterState.mode === MONSTER_MODES.DIALOGUE) {
+                    if(k === 'a' || k === 'Start') {
+                        monsterState.mode = monsterState.dialogueNextMode;
+                        // Execute chained enemy trigger loops if turn sequence belongs to AI
+                        if(monsterState.mode === MONSTER_MODES.BATTLE && monsterState.battleTurn === 1) {
+                            setTimeout(runEnemyTurn, 600);
+                        }
+                    }
+                } else if(monsterState.mode === MONSTER_MODES.EXPLORE) {
+                    if(k === 'ArrowUp') handleMonsterMovement(0, -1);
+                    if(k === 'ArrowDown') handleMonsterMovement(0, 1);
+                    if(k === 'ArrowLeft') handleMonsterMovement(-1, 0);
+                    if(k === 'ArrowRight') handleMonsterMovement(1, 0);
+                    if(k === 'Start') monsterState.mode = MONSTER_MODES.MENU;
+                } else if(monsterState.mode === MONSTER_MODES.BATTLE) {
+                    if(k === 'ArrowLeft' || k === 'ArrowRight') monsterState.cursorIdx = monsterState.cursorIdx === 0 ? 1 : 0;
+                    if(k === 'a' && monsterState.battleTurn === 0) runMonsterTurn();
+                } else if(monsterState.mode === MONSTER_MODES.MENU) {
+                    if(k === 'ArrowUp') monsterState.cursorIdx = (monsterState.cursorIdx - 1 + monsterState.inventory.length) % monsterState.inventory.length;
+                    if(k === 'ArrowDown') monsterState.cursorIdx = (monsterState.cursorIdx + 1) % monsterState.inventory.length;
+                    if(k === 'a') {
+                        // Upgrade the selected monster using standard level progression metrics
+                        let selectedMon = monsterState.inventory[monsterState.cursorIdx];
+                        selectedMon.lvl++;
+                        selectedMon.maxHp += 5;
+                        selectedMon.hp = selectedMon.maxHp;
+                        selectedMon.damage += 2;
+                        // Synchronize current battle party setup configurations
+                        monsterState.party[0] = selectedMon;
+                    }
+                    if(k === 'b' || k === 'Start') monsterState.mode = MONSTER_MODES.EXPLORE;
+                }
+            }
+
+            // GAME 3 Upgrades Selector Route Handler
+            if(currentSystemState === SYSTEM_STATES.GAME_SENTRON && sentronState.isMenu) {
+                if(k === 'ArrowUp') sentronState.activeUpIdx = (sentronState.activeUpIdx - 1 + 3) % 3;
+                if(k === 'ArrowDown') sentronState.activeUpIdx = (sentronState.activeUpIdx + 1) % 3;
+                if(k === 'a') {
+                    sentronState.isMenu = false; // Reset lock block
+                }
+            }
+
+            // GAME 4 Hacking Input Maps Handler
+            if(currentSystemState === SYSTEM_STATES.GAME_MATRIX) {
+                if(k === 'ArrowLeft') matrixState.playerIdx = Math.max(0, matrixState.playerIdx - 1);
+                if(k === 'ArrowRight') matrixState.playerIdx = Math.min(5, matrixState.playerIdx + 1);
+                if(k === 'a') handleMatrixAction();
+            }
+
+            // GAME 5 Sports Simulator Input Route Handler
+            if(currentSystemState === SYSTEM_STATES.GAME_COURT) {
+                if(k === 'a') fireCourtBall();
+            }
+        }
+
+
+        // --- RENDERING CORE MATRIX PIPELINES ---
+        function renderBootScreen() {
+            Draw.clear();
+            bootTicks++;
+            let yOffset = Math.min(50, bootTicks * 1.5);
+            Draw.text("NINTENDO?", 80, yOffset, 12, "#0f380f", "center");
+            if(bootTicks > 40) {
+                Draw.text("PRESS START", 80, 110, 8, "#306230", "center");
+            }
+        }
+
+        function renderSelectMenu() {
+            Draw.clear();
+            Draw.rect(0, 0, 160, 16, "#0f380f");
+            Draw.text("SELECT SYSTEM CORE", 80, 11, 8, "#8bac0f", "center");
+
+            const items = ["1. MONSTER QUEST", "2. COSMIC FORCE", "3. SENTRON WAVES", "4. MATRIX BREACH", "5. HOOP METRICS"];
+            for(let i=0; i<items.length; i++) {
+                let y = 42 + (i * 18);
+                if(i === selectedMenuIndex) {
+                    Draw.rect(4, y-8, 152, 13, "#306230");
+                    Draw.text(items[i], 12, y, 8, "#8bac0f");
+                    Draw.text(">", 6, y, 8, "#8bac0f");
+                } else {
+                    Draw.text(items[i], 12, y, 8, "#0f380f");
+                }
+            }
+        }
+
+        function renderMonsterGame() {
+            Draw.clear();
+            if(monsterState.mode === MONSTER_MODES.EXPLORE || monsterState.mode === MONSTER_MODES.MENU) {
+                // Draw programmatic 2D grid matrix landscape mapping tracking profiles
+                for(let r=0; r<12; r++) {
+                    for(let c=0; c<12; c++) {
+                        let gx = c * 13 + 2;
+                        let gy = r * 11 + 2;
+                        if(monsterState.grassGrid[r][c] === 1) {
+                            Draw.text("#", gx, gy+8, 10, "#306230");
+                        } else {
+                            Draw.text(".", gx, gy+8, 8, "#4c8c4c");
+                        }
+                    }
+                }
+                // Draw Active Player Token coordinate models
+                Draw.rect(monsterState.playerX*13 + 4, monsterState.playerY*11 + 2, 8, 9, "#0f380f");
+                Draw.rect(monsterState.playerX*13 + 6, monsterState.playerY*11 + 4, 4, 2, "#8bac0f");
+
+                // Present Inventory Upgrade overlay menu container limits if toggled active
+                if(monsterState.mode === MONSTER_MODES.MENU) {
+                    Draw.rect(10, 10, 140, 124, "#f8fafc", "#0f380f");
+                    Draw.text("INVENTORY (A:UPGRADE)", 15, 22, 7, "#0f380f");
+                    Draw.line(10, 26, 150, 26, "#0f380f");
+                    for(let i=0; i<monsterState.inventory.length; i++) {
+                        let mon = monsterState.inventory[i];
+                        let txt = `${i===monsterState.cursorIdx?'>':''}${mon.name} L:${mon.lvl}`;
+                        Draw.text(txt, 15, 40+(i*12), 8, "#0f380f");
+                    }
+                }
+            } else if(monsterState.mode === MONSTER_MODES.BATTLE) {
+                // Render combat state arena visual parameters elements
+                Draw.text(`EN: ${monsterState.battleEnemy.name}`, 10, 20, 8, "#0f380f");
+                Draw.text(`HP: ${monsterState.battleEnemy.hp}/${monsterState.battleEnemy.maxHp}`, 10, 30, 8, "#306230");
+                Draw.rect(10, 34, 50, 4, null, "#0f380f");
+                Draw.rect(10, 34, (monsterState.battleEnemy.hp/monsterState.battleEnemy.maxHp)*50, 4, "#0f380f");
+
+                let playerMon = monsterState.party[monsterState.activePartyIdx];
+                Draw.text(`YOU: ${playerMon.name}`, 90, 75, 8, "#0f380f");
+                Draw.text(`HP: ${playerMon.hp}/${playerMon.maxHp} L:${playerMon.lvl}`, 90, 85, 7, "#306230");
+                Draw.rect(90, 89, 60, 4, null, "#0f380f");
+                Draw.rect(90, 89, (playerMon.hp/playerMon.maxHp)*60, 4, "#0f380f");
+
+                // Render Action Console Selection Bars
+                Draw.rect(4, 110, 152, 30, "#8bac0f", "#0f380f");
+                if(monsterState.cursorIdx === 0) {
+                    Draw.text("> ATTACK", 15, 128, 9, "#0f380f");
+                    Draw.text("  RUN", 90, 128, 9, "#0f380f");
+                } else {
+                    Draw.text("  ATTACK", 15, 128, 9, "#0f380f");
+                    Draw.text("> RUN", 90, 128, 9, "#0f380f");
+                }
+            } else if(monsterState.mode === MONSTER_MODES.DIALOGUE) {
+                // Process localized display alerts layout borders
+                Draw.rect(4, 100, 152, 40, "#8bac0f", "#0f380f");
+                Draw.text(monsterState.dialogueText, 10, 122, 7, "#0f380f");
+                Draw.text("PRESS A...", 110, 136, 6, "#306230");
+            }
+        }
+
+        function renderCosmicGame() {
+            Draw.clear();
+            // Draw background field textures programmatically
+            ctx.fillStyle = "rgba(15,56,15,0.15)";
+            for(let p of cosmicState.particles) {
+                ctx.fillRect(p.x, p.y, p.r, p.r);
+            }
+
+            // Draw player ship graphics transforms vectors
+            Draw.rect(cosmicState.px, cosmicState.py, cosmicState.pw, cosmicState.ph, "#0f380f");
+            Draw.rect(cosmicState.px+4, cosmicState.py-4, 4, 4, "#0f380f"); // Cannon turret node
+            if(cosmicState.shieldActive) {
+                Draw.rect(cosmicState.px-2, cosmicState.py-4, cosmicState.pw+4, 2, "#306230");
+            }
+
+            // Render operational weapon projectiles tracking lines
+            for(let b of cosmicState.bullets) {
+                Draw.rect(b.x, b.y, 2, 4, "#306230");
+            }
+
+            // Render actively tracking enemy arrays
+            for(let e of cosmicState.enemies) {
+                Draw.rect(e.x, e.y, e.w, e.h, "#0f380f");
+                Draw.line(e.x, e.y, e.x+e.w, e.y+e.h, "#8bac0f");
+            }
+
+            // Render powerups array
+            for(let pu of cosmicState.powerups) {
+                Draw.rect(pu.x, pu.y, 7, 7, "#306230");
+                Draw.text(pu.type, pu.x+1, pu.y+6, 6, "#8bac0f");
+            }
+
+            // Draw Boss configuration structures if instantiated
+            if(cosmicState.boss) {
+                let bss = cosmicState.boss;
+                Draw.rect(bss.x, bss.y, bss.w, bss.h, "#0f380f");
+                Draw.rect(bss.x, bss.y+bss.h, (bss.hp/bss.maxHp)*bss.w, 3, "#306230");
+                Draw.text("BOSS CRITICAL", bss.x+2, bss.y-4, 6, "#0f380f");
+            }
+
+            // Render dynamic stats telemetry tracking metrics header dashboards
+            Draw.line(0, 12, 160, 12, "#0f380f");
+            Draw.text(`SCORE:${cosmicState.score}`, 4, 9, 7, "#0f380f");
+            Draw.text(`HP:${"I".repeat(Math.max(0, cosmicState.hp))}`, 110, 9, 7, "#0f380f");
+        }
+
+        function renderSentronGame() {
+            Draw.clear();
+            // Draw core survivor unit tracking maps
+            Draw.rect(sentronState.px-4, sentronState.py-4, 8, 8, "#0f380f");
+            
+            for(let b of sentronState.bullets) Draw.rect(b.x, b.y, 2, 2, "#0f380f");
+            for(let e of sentronState.enemies) Draw.rect(e.x-3, e.y-3, 6, 6, "#306230");
+
+            // Build structural dynamic upgrade configuration UI matrix overlay sheets
+            if(sentronState.isMenu) {
+                Draw.rect(15, 15, 130, 114, "#8bac0f", "#0f380f");
+                Draw.text("CHOOSE MODIFICATION", 20, 32, 7, "#0f380f");
+                for(let i=0; i<sentronState.upgrades.length; i++) {
+                    let y = 55 + (i*18);
+                    if(i === sentronState.activeUpIdx) {
+                        Draw.rect(18, y-7, 124, 11, "#0f380f");
+                        Draw.text(sentronState.upgrades[i], 24, y, 7, "#8bac0f");
+                    } else {
+                        Draw.text(sentronState.upgrades[i], 24, y, 7, "#0f380f");
+                    }
+                }
+                return;
+            }
+
+            // Top Status Metrics Overlay Panel Line Tracker
+            Draw.line(0, 12, 160, 12, "#0f380f");
+            Draw.text(`W:${sentronState.wave} SC:${sentronState.score}`, 4, 9, 7, "#0f380f");
+            Draw.text(`E:${sentronState.hp}%`, 120, 9, 7, "#0f380f");
+        }
+
+        function renderMatrixGame() {
+            Draw.clear();
+            Draw.text("SYS MATRIX DECRYPT", 10, 15, 8, "#0f380f");
+            Draw.line(5, 20, 155, 20, "#0f380f");
+
+            // Map and plot layout link lines tracking processing pathways
+            for(let n of matrixState.nodes) {
+                Draw.rect(n.x, n.y, 32, 24, n.status==='OPEN'?null:"#306230", "#0f380f");
+                Draw.text(n.status==='OPEN'?`0x${n.value.toString(16).toUpperCase()}`:"[LOCKED]", n.x+2, n.y+14, 6, n.status==='OPEN'?"#0f380f":"#8bac0f");
+
+                // Target highlight crosshair mapping box vector trackers
+                if(n.id === matrixState.playerIdx) {
+                    Draw.rect(n.x-3, n.y-3, 38, 30, null, "#0f380f");
+                }
+            }
+
+            // Bottom interactive system response alert logs
+            Draw.rect(4, 110, 152, 30, null, "#0f380f");
+            Draw.text(matrixState.msg, 8, 124, 6.5, "#0f380f");
+            Draw.text(`VAL TKN SCORE: ${matrixState.score}`, 8, 136, 6, "#306230");
+        }
+
+        function renderCourtGame() {
+            Draw.clear();
+            // Draw localized structural map components elements hoop basket targets
+            Draw.rect(courtState.targetX, courtState.targetY, 14, 2, "#0f380f");
+            Draw.line(courtState.targetX+14, courtState.targetY, courtState.targetX+14, courtState.targetY+15, "#0f380f"); // Backboard line
+
+            // Render Ball Entity dynamic coordinate positions arrays
+            Draw.rect(courtState.ballX-2, courtState.ballY-2, 5, 5, "#0f380f");
+
+            // Aiming telemetry guide vectors logic parameters visualization
+            if(!courtState.isFlying) {
+                let rad = (courtState.angle * Math.PI) / 180;
+                let lx = courtState.ballX + Math.cos(rad) * (courtState.power * 3);
+                let ly = courtState.ballY - Math.sin(rad) * (courtState.power * 3);
+                Draw.line(courtState.ballX, courtState.ballY, lx, ly, "#4c8c4c");
+            }
+
+            // Bottom Telemetry Output HUD Bar
+            Draw.line(0, 115, 160, 115, "#0f380f");
+            Draw.text(`ANG:${courtState.angle} PWR:${Math.floor(courtState.power*10)}`, 5, 128, 7, "#0f380f");
+            Draw.text(`PTS:${courtState.score}`, 5, 139, 7, "#306230");
+            Draw.text(courtState.msg, 75, 139, 6, "#0f380f");
+        }
+
+
+        // --- MAIN INTEGRATED ENGINE LOOP SYSTEM EXECUTION MATRIX ---
+        function runSystemEngine() {
+            // State Routing Management Framework Switch
+            switch(currentSystemState) {
+                case SYSTEM_STATES.BOOT:
+                    renderBootScreen();
+                    break;
+                case SYSTEM_STATES.SELECT_MENU:
+                    renderSelectMenu();
+                    break;
+                case SYSTEM_STATES.GAME_MONSTER:
+                    renderMonsterGame();
+                    break;
+                case SYSTEM_STATES.GAME_COSMIC:
+                    updateCosmicGame();
+                    renderCosmicGame();
+                    break;
+                case SYSTEM_STATES.GAME_SENTRON:
+                    updateSentronGame();
+                    renderSentronGame();
+                    break;
+                case SYSTEM_STATES.GAME_MATRIX:
+                    renderMatrixGame();
+                    break;
+                case SYSTEM_STATES.GAME_COURT:
+                    updateCourtGame();
+                    renderCourtGame();
+                    break;
+            }
+
+            requestAnimationFrame(runSystemEngine);
+        }
+
+        // Spin up core engine instance routines
+        requestAnimationFrame(runSystemEngine);
+    </script>
+</body>
+</html>
